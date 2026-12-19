@@ -1,0 +1,66 @@
+{
+  "name": "wearepixel/laravel-australia",
+  "type": "library",
+  "description": "Australian validation rules and business helpers for Laravel: ABN, ACN, TFN, BSB, Medicare, ABR lookups, GST, states and financial years",
+  "keywords": [
+    "laravel",
+    "australia",
+    "australian",
+    "abn",
+    "acn",
+    "tfn",
+    "bsb",
+    "medicare",
+    "abr",
+    "abn-lookup",
+    "gst",
+    "financial-year",
+    "validation"
+  ],
+  "homepage": "https://wearepixel.com.au/docs/laravel-australia",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Pixel",
+      "email": "hello@wearepixel.com.au"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "Wearepixel\\Australia\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
+  "require": {
+    "php": ">=8.4",
+    "laravel/framework": "^11.0|^12.0|^13.0"
+  },
+  "prefer-stable": true,
+  "require-dev": {
+    "laravel/pint": "^1.29",
+    "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
+    "pestphp/pest": "^4.0"
+  },
+  "scripts": {
+    "test": "vendor/bin/pest"
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Wearepixel\\Australia\\AustraliaServiceProvider"
+      ],
+      "aliases": {
+        "Abr": "Wearepixel\\Australia\\Facades\\Abr"
+      }
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "pestphp/pest-plugin": true
+    }
+  }
+}
