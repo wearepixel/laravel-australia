@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Wearepixel\Australia\Abr\AbnDetails;
 use Wearepixel\Australia\Abr\AbrException;
 use Wearepixel\Australia\Facades\Abr;
 use Wearepixel\Australia\State;
@@ -118,3 +119,24 @@ it('throws when the connection fails', function () {
 
     Abr::lookup('51824753556');
 })->throws(AbrException::class, 'could not be reached');
+
+it('matches a name however the company suffix and punctuation are written', function (string $given, bool $matches) {
+    $details = new AbnDetails(
+        abn: '33102417032',
+        entityName: 'SMITH & JONES HOLDINGS PTY LTD',
+        status: 'Active',
+        businessNames: ["Smith's Hardware"],
+    );
+
+    expect($details->nameMatches($given))->toBe($matches);
+})->with([
+    ['Smith & Jones Holdings Pty Ltd', true],
+    ['Smith and Jones Holdings', true],
+    ['SMITH & JONES HOLDINGS PTY. LIMITED', true],
+    ['Smith and Jones Holdings Proprietary Limited', true],
+    ['Smiths Hardware', true],
+    ['Smith & Jones', false],
+    ['Jones Holdings Pty Ltd', false],
+    ['Pty Ltd', false],
+    ['', false],
+]);

@@ -86,13 +86,15 @@ $business = Abr::lookup('51 824 753 556');
 
 $business->entityName;             // 'AUSTRALIAN TAXATION OFFICE'
 $business->entityType;             // 'Commonwealth Government Entity'
-$business->businessNames;          // ['Tax Office']
+$business->businessNames;          // registered business names, often empty
 $business->isActive();             // false for a cancelled ABN
 $business->isRegisteredForGst();
-$business->state();                // State::ACT
+$business->state();                // State::NSW
 $business->nameMatches('Australian Taxation Office');
-$business->addressMatches('ACT', '2601');
+$business->addressMatches('NSW', '2640');
 ```
+
+`nameMatches()` checks the registered name and every business name, ignoring case, punctuation and a company suffix, so `Acme` matches `ACME PTY LTD`.
 
 `lookup()` returns `null` when the ABN is not valid or the register holds nothing against it. It throws `Wearepixel\Australia\Abr\AbrException` when the register cannot be reached or rejects your GUID, so decide in your own code whether a lookup failure should block the form. Results are cached for 24 hours.
 

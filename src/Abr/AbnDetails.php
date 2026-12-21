@@ -70,12 +70,15 @@ final readonly class AbnDetails implements Arrayable
     }
 
     /**
-     * Whether a name is the entity's registered name or one of its business names, ignoring case and spacing.
+     * Whether a name is the entity's registered name or one of its business names.
+     * Case, punctuation, "&" against "and", and a company suffix such as Pty Ltd are ignored.
      */
     public function nameMatches(string $name): bool
     {
-        return in_array(
-            self::comparable($name),
+        $name = self::comparable($name);
+
+        return $name !== '' && in_array(
+            $name,
             array_map(self::comparable(...), [$this->entityName, ...$this->businessNames]),
             true,
         );
@@ -100,6 +103,9 @@ final readonly class AbnDetails implements Arrayable
 
     private static function comparable(string $value): string
     {
-        return mb_strtolower((string) preg_replace('/\s+/', ' ', trim($value)));
+        $value = str_replace(['&', "'", '’'], [' and ', '', ''], mb_strtolower($value));
+        $value = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', $value));
+
+        return trim((string) preg_replace('/\s*\b(?:(?:pty|proprietary)\s+)?(?:ltd|limited)$/u', '', $value));
     }
 }
