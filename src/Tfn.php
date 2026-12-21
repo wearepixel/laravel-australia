@@ -13,21 +13,27 @@ final class Tfn
 {
     use ChecksDigits;
 
-    private const array WEIGHTS = [
-        9 => [1, 4, 3, 7, 5, 8, 6, 9, 10],
-        8 => [10, 7, 8, 4, 6, 3, 5, 1],
-    ];
+    private const array WEIGHTS = [1, 4, 3, 7, 5, 8, 6, 9, 10];
+
+    /**
+     * The ATO does not publish the check for the eight-digit TFNs it issued before 1988, and two
+     * versions are in circulation: the first eight weights above, and this set. A number passing either is accepted.
+     */
+    private const array EIGHT_DIGIT_WEIGHTS = [10, 7, 8, 4, 6, 3, 5, 1];
 
     public static function isValid(mixed $value): bool
     {
         $digits = self::normalise($value);
-        $weights = self::WEIGHTS[strlen((string) $digits)] ?? null;
 
-        if ($digits === null || $weights === null || (int) $digits === 0) {
+        if ($digits === null || (int) $digits === 0 || ! in_array(strlen($digits), [8, 9], true)) {
             return false;
         }
 
-        return self::weightedSum($digits, $weights) % 11 === 0;
+        if (self::weightedSum($digits, array_slice(self::WEIGHTS, 0, strlen($digits))) % 11 === 0) {
+            return true;
+        }
+
+        return strlen($digits) === 8 && self::weightedSum($digits, self::EIGHT_DIGIT_WEIGHTS) % 11 === 0;
     }
 
     /**

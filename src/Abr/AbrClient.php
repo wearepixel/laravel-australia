@@ -19,6 +19,11 @@ class AbrClient
 {
     private const string ENDPOINT = 'https://abr.business.gov.au/json/AbnDetails.aspx';
 
+    private const string NOT_FOUND = 'not-found';
+
+    /** Short, so a newly issued ABN is found soon after, but long enough that guessing ABNs does not hit the register each time. */
+    private const int NOT_FOUND_MINUTES = 10;
+
     /**
      * @param  array{guid?: ?string, timeout?: int, cache_hours?: int}  $config
      */
@@ -42,15 +47,21 @@ class AbrClient
         $abn = (string) Abn::normalise($abn);
         $cacheKey = "australia:abr:{$abn}";
 
-        if (is_array($cached = $this->cache->get($cacheKey))) {
+        $cached = $this->cache->get($cacheKey);
+
+        if ($cached === self::NOT_FOUND) {
+            return null;
+        }
+
+        if (is_array($cached)) {
             return AbnDetails::fromArray($cached);
         }
 
         $details = $this->fetch($abn);
 
-        if ($details !== null) {
-            $this->cache->put($cacheKey, $details->toArray(), now()->addHours($this->config['cache_hours'] ?? 24));
-        }
+        $details === null
+            ? $this->cache->put($cacheKey, self::NOT_FOUND, now()->addMinutes(self::NOT_FOUND_MINUTES))
+            : $this->cache->put($cacheKey, $details->toArray(), now()->addHours($this->config['cache_hours'] ?? 24));
 
         return $details;
     }
@@ -71,10 +82,14 @@ class AbrClient
             throw AbrException::unavailable($exception);
         }
 
+        if ($response->serverError() || $response->status() === 429) {
+            throw AbrException::unavailable(status: $response->status());
+        }
+
         $payload = $response->successful() ? $this->decode($response->body()) : null;
 
         if ($payload === null) {
-            throw AbrException::unavailable(status: $response->status());
+            throw AbrException::unexpectedResponse($response->status());
         }
 
         $message = (string) ($payload['Message'] ?? '');

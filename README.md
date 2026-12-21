@@ -47,6 +47,30 @@ $request->validate([
 
 Spaces, hyphens and dots are ignored, so `51 824 753 556` and `51824753556` both pass. The check digits catch typos; they do not prove a number has been issued. Use an [ABR lookup](#abn-lookup) for that.
 
+### Checking an ABN against the register
+
+Three more rules look the ABN up on the Australian Business Register. They need an [ABR GUID](#abn-lookup).
+
+```php
+$request->validate([
+    'company_name' => 'required|string',
+    'abn' => 'required|abn_active|abn_matches:company_name',
+]);
+```
+
+| Rule name                | Rule object                    | Checks                                                     |
+| ------------------------ | ------------------------------ | ---------------------------------------------------------- |
+| `abn_active`             | `(new Abn)->active()`          | The ABN is on the register and has not been cancelled      |
+| `abn_matches:field`      | `(new Abn)->matches('field')`  | The ABN is registered to the name in another field         |
+
+The name matches the registered entity name or any registered business name, ignoring case, punctuation and a company suffix. A sole trader, whom the register writes as `CITIZEN, JANE MARY`, matches `Jane Citizen`.
+
+`abn_matches` fails when the other field is missing, empty or not a string. It is a consistency check against a public register, not proof that the person owns the business.
+
+If the register cannot be reached, the rules fail with a "try again" message and the exception is reported. Set `ABR_WHEN_UNAVAILABLE=pass` to let the value through instead.
+
+Each of these rules can call the register, so put `throttle` middleware on a public form that uses them.
+
 To change the messages, publish the translations:
 
 ```bash
@@ -94,9 +118,9 @@ $business->nameMatches('Australian Taxation Office');
 $business->addressMatches('NSW', '2640');
 ```
 
-`nameMatches()` checks the registered name and every business name, ignoring case, punctuation and a company suffix, so `Acme` matches `ACME PTY LTD`.
+`nameMatches()` checks the registered name and every business name, ignoring case, punctuation and a company suffix, so `Acme` matches `ACME PTY LTD`. A sole trader matches with their given name first.
 
-`lookup()` returns `null` when the ABN is not valid or the register holds nothing against it. It throws `Wearepixel\Australia\Abr\AbrException` when the register cannot be reached or rejects your GUID, so decide in your own code whether a lookup failure should block the form. Results are cached for 24 hours.
+`lookup()` returns `null` when the ABN is not valid or the register holds nothing against it. It throws `Wearepixel\Australia\Abr\AbrException` when the register cannot be reached or rejects your GUID, so decide in your own code whether a lookup failure should block the form. Results are cached for 24 hours, and an ABN the register does not hold for 10 minutes.
 
 ## States and postcodes
 

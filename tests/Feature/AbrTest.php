@@ -140,3 +140,25 @@ it('matches a name however the company suffix and punctuation are written', func
     ['Pty Ltd', false],
     ['', false],
 ]);
+
+it('matches a sole trader, whom the register writes surname first', function (string $given, bool $matches) {
+    $details = new AbnDetails(abn: '51824753556', entityName: "O'BRIEN-SMITH, JANE MARY", status: 'Active', entityType: 'Individual/Sole Trader');
+
+    expect($details->nameMatches($given))->toBe($matches);
+})->with([
+    ['Jane Mary O\'Brien-Smith', true],
+    ['Jane O\'Brien-Smith', true],
+    ['jane obrien smith', true],
+    ['O\'Brien-Smith, Jane Mary', true],
+    ['OBrien-Smith Jane', true],
+    ['Mary O\'Brien-Smith', false],
+    ['Jane Smith', false],
+    ['Jane', false],
+]);
+
+it('does not read a company with a comma in its name as a person', function () {
+    $details = new AbnDetails(abn: '51824753556', entityName: 'SMITH, JONES AND ASSOCIATES PTY LTD', status: 'Active', entityType: 'Australian Private Company');
+
+    expect($details->nameMatches('Jones Smith'))->toBeFalse()
+        ->and($details->nameMatches('Smith Jones & Associates'))->toBeTrue();
+});

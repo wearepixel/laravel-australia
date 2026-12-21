@@ -7,7 +7,10 @@ namespace Wearepixel\Australia;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Validator;
+use WeakMap;
 use Wearepixel\Australia\Abr\AbrClient;
+use Wearepixel\Australia\Rules\Abn as AbnRule;
 
 final class AustraliaServiceProvider extends ServiceProvider
 {
@@ -45,11 +48,49 @@ final class AustraliaServiceProvider extends ServiceProvider
                     trans("australia::validation.{$message}"),
                 );
             }
+
+            $this->registerAbnRegisterRules($validator);
         });
 
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/australia.php' => config_path('australia.php')], 'australia-config');
             $this->publishes([__DIR__.'/../lang' => $this->app->langPath('vendor/australia')], 'australia-lang');
+        }
+    }
+
+    /**
+     * abn_active and abn_matches:field can fail for several reasons, so the message is taken from the rule
+     * object. Failures are held against the validator so nothing outlives the request in a long-running worker.
+     */
+    private function registerAbnRegisterRules(ValidationFactory $validator): void
+    {
+        $rules = [
+            'abn_active' => fn (array $parameters): AbnRule => (new AbnRule)->active(),
+            'abn_matches' => fn (array $parameters): AbnRule => (new AbnRule)->matches((string) ($parameters[0] ?? '')),
+        ];
+
+        foreach ($rules as $name => $rule) {
+            $failures = new WeakMap;
+
+            $validator->extendDependent($name, function (string $attribute, mixed $value, array $parameters, Validator $validator) use ($rule, $failures): bool {
+                $failure = $rule($parameters)->setValidator($validator)->failure($attribute, $value);
+
+                if ($failure !== null) {
+                    $failures[$validator] = [...($failures[$validator] ?? []), $attribute => $failure];
+                }
+
+                return $failure === null;
+            });
+
+            $validator->replacer($name, function (string $message, string $attribute, string $ruleName, array $parameters, Validator $validator) use ($failures, $name): string {
+                if (isset($validator->customMessages["{$attribute}.{$name}"]) || isset($validator->customMessages[$name])) {
+                    return $message;
+                }
+
+                [$key, $replace] = ($failures[$validator] ?? [])[$attribute] ?? ['abn', []];
+
+                return trans("australia::validation.{$key}", ['attribute' => $validator->getDisplayableAttribute($attribute), ...$replace]);
+            });
         }
     }
 

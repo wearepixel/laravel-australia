@@ -71,17 +71,37 @@ final readonly class AbnDetails implements Arrayable
 
     /**
      * Whether a name is the entity's registered name or one of its business names.
-     * Case, punctuation, "&" against "and", and a company suffix such as Pty Ltd are ignored.
+     * Case, punctuation, "&" against "and", and a company suffix such as Pty Ltd are ignored,
+     * and a sole trader matches with their given name first.
      */
     public function nameMatches(string $name): bool
     {
         $name = self::comparable($name);
 
-        return $name !== '' && in_array(
-            $name,
-            array_map(self::comparable(...), [$this->entityName, ...$this->businessNames]),
-            true,
-        );
+        if ($name === '') {
+            return false;
+        }
+
+        $registered = array_merge($this->personNames(), [$this->entityName], $this->businessNames);
+
+        return in_array($name, array_map(self::comparable(...), $registered), true);
+    }
+
+    /**
+     * The register writes a sole trader as "SURNAME, GIVEN NAMES". These are the ways that person would write it themselves.
+     *
+     * @return list<string>
+     */
+    private function personNames(): array
+    {
+        if (stripos($this->entityType, 'individual') === false || substr_count($this->entityName, ',') !== 1) {
+            return [];
+        }
+
+        [$surname, $givenNames] = array_map(trim(...), explode(',', $this->entityName));
+        $firstName = strtok($givenNames, ' ');
+
+        return ["{$givenNames} {$surname}", "{$firstName} {$surname}", "{$surname} {$firstName}"];
     }
 
     public function addressMatches(State|string|null $state, string|int|null $postcode): bool

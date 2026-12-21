@@ -67,3 +67,11 @@ it('rejects numbers that are not Australian mobiles', function (mixed $input) {
 it('formats a mobile the way it is written locally', function () {
     expect(Mobile::format('+61412345678'))->toBe('0412 345 678');
 });
+
+it('accepts an eight-digit TFN under either published check', function (string $tfn, bool $valid) {
+    expect(Tfn::isValid($tfn))->toBe($valid);
+})->with([
+    'first eight of the nine-digit weights' => ['12345679', true],
+    'separate eight-digit weights' => ['12345677', true],
+    'neither' => ['12345678', false],
+]);
