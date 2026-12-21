@@ -71,3 +71,9 @@ it('works GST out both ways to the cent', function () {
         ->and(Gst::remove(19.99))->toBe(18.17)
         ->and(Gst::on(0.05))->toBe(0.01);
 });
+
+it('finds the state for a postcode stored as an integer, which has lost its leading zero', function () {
+    expect(State::fromPostcode(800))->toBe(State::NT)
+        ->and(State::fromPostcode(200))->toBe(State::ACT)
+        ->and(State::fromPostcode('800'))->toBeNull();
+});

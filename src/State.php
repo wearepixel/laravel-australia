@@ -75,7 +75,7 @@ enum State: string
      */
     public static function fromPostcode(string|int|null $postcode): ?self
     {
-        $postcode = trim((string) $postcode);
+        $postcode = is_int($postcode) ? str_pad((string) $postcode, 4, '0', STR_PAD_LEFT) : trim((string) $postcode);
 
         if (preg_match('/^\d{4}$/', $postcode) !== 1) {
             return null;
