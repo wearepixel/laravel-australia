@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 - 2026-12-23
+
+- Updated `league/commonmark` to 2.11.1 in the package's own development and CI, for GHSA-3jp3-hwvj-8g9p. The package's code has not changed. Your app has its own copy through Laravel: run `composer update league/commonmark` to update it.
+
 ## 1.0.0 - 2026-12-21
 
 - Validation rules for ABN, ACN, TFN, BSB, Medicare cards, mobiles and postcodes, as rule objects and rule names.
